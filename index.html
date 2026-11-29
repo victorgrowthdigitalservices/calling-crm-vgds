@@ -377,16 +377,17 @@ textarea.input{min-height:84px;resize:vertical}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
 .foot{font-size:12px;color:var(--ink-3);text-align:center;padding-bottom:24px}
+.shift-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-bottom:24px}
+.admin-timers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+.queue-done-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:28px}
 
 /* =========================================================================
-   COMPREHENSIVE RESPONSIVE DESIGN SUITE (LAPTOP & MOBILE FRIENDLY)
-   - Laptops (1024px to 1920px): Balanced 3-column portal, 2-column desk, zero overlap
-   - Tablets (641px to 960px): Fluid vertical flow, 2-col status & action grids
-   - Mobile Phones (<= 640px): 100% responsive, sticky header, 2x2 phone actions,
-     smooth touch tabs, zero horizontal page overflow, min 44px tap targets
+   MASTER RESPONSIVE & MOBILE-FIRST CLEAN DESIGN SUITE
+   - Clean, Simple, Uncluttered Mobile Design (Zero Overlap Guaranteed)
+   - Balanced Laptop Layouts (1024px to 1920px)
    ========================================================================= */
 
-/* Base Viewport & Safety Guardrails */
+/* Safe Viewport and Typography Base */
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
@@ -396,6 +397,12 @@ body {
   width: 100%;
   overflow-x: hidden;
   position: relative;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+* {
+  box-sizing: border-box;
 }
 img {
   max-width: 100%;
@@ -405,7 +412,7 @@ img {
   display: none !important;
 }
 
-/* Timer State Badges & Pulse Animations */
+/* Animations & Badges */
 .state.st-break { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
 .state.st-break i { background: #F59E0B; }
 .live-pulse-dot { animation: pulseGreen 1.5s infinite; }
@@ -415,16 +422,7 @@ img {
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
 }
 
-/* Desk Timer Banner Responsive */
-.desk-timer-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-/* LAPTOP / DESKTOP OPTIMIZATIONS (> 960px) */
+/* DESKTOP & LAPTOP LAYOUT (> 960px) */
 @media (min-width: 961px) {
   .wrap {
     max-width: 1280px;
@@ -432,6 +430,7 @@ img {
     padding-inline: clamp(16px, 2.5vw, 28px);
   }
   .portal-grid {
+    display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     max-width: 1040px !important;
     gap: 20px !important;
@@ -453,7 +452,7 @@ img {
   }
   .desk-top .prog {
     flex: 1 1 280px !important;
-    max-width: 400px !important;
+    max-width: 380px !important;
   }
   .desk-top .nav-btns {
     display: flex !important;
@@ -467,7 +466,7 @@ img {
     gap: 12px !important;
     padding: 14px 18px !important;
   }
-  .phone-box > div {
+  .phone-actions {
     margin-left: auto !important;
     display: flex !important;
     align-items: center !important;
@@ -479,103 +478,56 @@ img {
     grid-template-columns: repeat(3, 1fr) !important;
     gap: 8px !important;
   }
+  .sum {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important;
+    gap: 18px !important;
+  }
   .big-kpis {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
-    gap: 14px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
   }
   .alloc {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 16px !important;
   }
+  .phones {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+  }
+  .shift-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important;
+    gap: 20px !important;
+  }
 }
 
-/* TABLET SCREENS (641px to 960px) */
+/* =========================================================================
+   TABLET & SMARTPHONE ULTRA-CLEAN MOBILE STYLES (<= 960px & <= 640px)
+   ========================================================================= */
 @media (max-width: 960px) {
   .wrap {
-    padding-inline: max(14px, env(safe-area-inset-left, 0px)) !important;
-    padding-right: max(14px, env(safe-area-inset-right, 0px)) !important;
+    padding-inline: 14px !important;
   }
   .portal-grid {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
     max-width: 680px !important;
-    gap: 16px !important;
     margin: 0 auto !important;
-  }
-  .desk {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 20px !important;
-    width: 100% !important;
-  }
-  .desk-top {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 12px !important;
-    margin-bottom: 14px !important;
-  }
-  .desk-top .prog {
-    width: 100% !important;
-  }
-  .desk-top .nav-btns {
-    width: 100% !important;
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 10px !important;
-  }
-  .desk-top .nav-btns .btn {
-    width: 100% !important;
-    min-height: 44px !important;
-    justify-content: center !important;
-    font-size: 13.5px !important;
-    font-weight: 600 !important;
-  }
-  .phone-box {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 12px !important;
-    padding: 14px 16px !important;
-  }
-  .phone-box .ph {
-    font-size: 22px !important;
-    text-align: center !important;
-  }
-  .phone-box > div {
-    width: 100% !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
-    margin: 0 !important;
-  }
-  .phone-box > div .btn,
-  .phone-box > div a.btn {
-    width: 100% !important;
-    min-height: 44px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-  }
-  .status-grid {
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 8px !important;
-  }
-  .big-kpis {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 10px !important;
-  }
-  .alloc {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
+    gap: 16px !important;
   }
 }
 
-/* SMARTPHONE & MOBILE SCREENS (<= 640px) */
-@media (max-width: 640px) {
+/* =========================================================================
+   SMARTPHONE CLEAN & SIMPLE DESIGN (<= 768px)
+   - Every complex multi-column grid collapses to 1 clean column
+   - Elements stack naturally with generous breathing room
+   - Large finger-friendly touch targets (min 44px)
+   - Zero horizontal overflow & zero overlapping elements
+   ========================================================================= */
+@media (max-width: 768px) {
   /* Prevent iOS input auto-zoom */
   input, select, textarea {
     font-size: 16px !important;
@@ -586,9 +538,116 @@ img {
     padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
   }
 
-  /* Portal Gateway Screen */
+  /* 1. TOPBAR & NAVIGATION */
+  .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    background: rgba(255, 255, 255, 0.98) !important;
+    backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid var(--line) !important;
+    padding-block: 4px !important;
+  }
+  .topbar .wrap:first-child {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 6px 12px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  .topbar .logo {
+    height: 28px !important;
+    width: auto !important;
+  }
+  .role-pill {
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+    max-width: 140px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .role-pill .av {
+    width: 18px !important;
+    height: 18px !important;
+    font-size: 10px !important;
+  }
+  .topbar .right {
+    margin-left: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .clock, .live-dot {
+    display: none !important;
+  }
+  #logout {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+  }
+
+  /* Horizontal swipeable tabs with touch friction */
+  .topbar .wrap:nth-child(2) {
+    padding: 0 !important;
+  }
+  nav.tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding: 4px 12px 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  nav.tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+  nav.tabs .tab {
+    flex-shrink: 0 !important;
+    min-height: 38px !important;
+    padding: 7px 12px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  nav.tabs .tab.on {
+    background: var(--surface) !important;
+    border-bottom: 2.5px solid var(--green) !important;
+    font-weight: 700 !important;
+    color: var(--ink) !important;
+  }
+
+  /* 2. COLLAPSE ALL MULTI-COLUMN GRIDS TO 1 CLEAN COLUMN */
+  .grid-2,
+  .grid-3,
+  .desk,
+  .sum,
+  .phones,
+  .alloc,
+  .rank,
+  .hist,
+  .shift-grid,
+  .admin-timers-grid,
+  .queue-done-stats {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 16px !important;
+  }
+
+  /* 3. PORTAL GATEWAY SCREEN */
   .portal {
-    padding-block: 14px 32px !important;
+    padding-block: 16px 32px !important;
     gap: 18px !important;
     width: 100% !important;
   }
@@ -599,17 +658,8 @@ img {
     padding: 12px 14px !important;
     width: 100% !important;
   }
-  .portal-brand {
-    gap: 10px !important;
-  }
   .portal-brand .logo {
     height: 34px !important;
-  }
-  .portal-brand-text b {
-    font-size: 14px !important;
-  }
-  .portal-brand-text span {
-    font-size: 10.5px !important;
   }
   .portal-head h1 {
     font-size: 22px !important;
@@ -619,7 +669,8 @@ img {
     font-size: 13.5px !important;
   }
   .portal-grid {
-    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 12px !important;
     max-width: 440px !important;
     width: 100% !important;
@@ -630,9 +681,6 @@ img {
     padding: 16px 14px !important;
     border-radius: 14px !important;
   }
-  .pcard .card-top {
-    margin-bottom: 8px !important;
-  }
   .demo-note {
     padding: 10px 12px !important;
     font-size: 12px !important;
@@ -641,91 +689,7 @@ img {
     gap: 4px !important;
   }
 
-  /* Topbar Navigation Header */
-  .topbar {
-    padding-block: 6px !important;
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 100 !important;
-    background: rgba(255, 255, 255, 0.98) !important;
-    backdrop-filter: blur(12px) !important;
-    border-bottom: 1px solid var(--line) !important;
-  }
-  .topbar .wrap:first-child {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding-block: 6px !important;
-    gap: 8px !important;
-  }
-  .topbar .logo {
-    height: 28px !important;
-    width: auto !important;
-  }
-  .role-pill {
-    font-size: 11.5px !important;
-    padding: 3px 8px !important;
-    max-width: 150px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-  }
-  .role-pill .av {
-    width: 20px !important;
-    height: 20px !important;
-    font-size: 10.5px !important;
-  }
-  .topbar .right {
-    margin-left: auto !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-  }
-  .clock, .live-dot {
-    display: none !important;
-  }
-  #logout {
-    padding: 6px 10px !important;
-    font-size: 12px !important;
-    min-height: 36px !important;
-    border-radius: 8px !important;
-  }
-
-  /* Horizontal Swipe Navigation Tabs */
-  nav.tabs {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    gap: 6px !important;
-    padding: 4px 0 6px !important;
-    width: 100% !important;
-    touch-action: pan-x !important;
-  }
-  nav.tabs::-webkit-scrollbar {
-    display: none !important;
-  }
-  nav.tabs .tab {
-    flex-shrink: 0 !important;
-    min-height: 40px !important;
-    padding: 8px 12px !important;
-    font-size: 12.5px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    white-space: nowrap !important;
-    border-radius: 8px !important;
-  }
-  nav.tabs .tab.on {
-    background: var(--surface) !important;
-    border-bottom: 2.5px solid var(--green) !important;
-    font-weight: 700 !important;
-    color: var(--ink) !important;
-  }
-
-  /* Calling Desk Layout */
+  /* 4. CALLING DESK (SAMEENA & JUMANA DESKS) */
   .desk-top {
     display: flex !important;
     flex-direction: column !important;
@@ -735,6 +699,7 @@ img {
   }
   .desk-top h1 {
     font-size: 18px !important;
+    line-height: 1.3 !important;
   }
   .desk-top .prog {
     width: 100% !important;
@@ -751,14 +716,17 @@ img {
     justify-content: center !important;
     font-size: 13px !important;
     font-weight: 600 !important;
+    border-radius: 10px !important;
   }
 
-  /* Timer Banner Stack */
+  /* Desk Timer Banner */
   .desk-timer-banner {
+    display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 10px !important;
-    padding: 10px 14px !important;
+    padding: 12px 14px !important;
+    border-radius: 12px !important;
   }
   .desk-timer-banner > div:last-child {
     display: flex !important;
@@ -771,27 +739,30 @@ img {
     min-height: 40px !important;
     justify-content: center !important;
     font-size: 12.5px !important;
+    border-radius: 8px !important;
   }
 
-  /* Lead Card Details */
+  /* Lead Card */
   .lead-card {
-    padding: 16px 12px !important;
+    padding: 16px 14px !important;
     border-radius: 14px !important;
     gap: 14px !important;
     width: 100% !important;
+    box-sizing: border-box !important;
   }
   .lead-card .co {
     font-size: 20px !important;
     line-height: 1.25 !important;
+    word-break: break-word !important;
   }
 
-  /* Phone Box: Large number & 2x2 touch button grid */
+  /* Phone Box on Mobile */
   .phone-box {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 10px !important;
-    padding: 12px !important;
+    padding: 12px 14px !important;
     margin-block: 10px !important;
     border-radius: 12px !important;
   }
@@ -801,15 +772,18 @@ img {
     margin: 0 auto !important;
     letter-spacing: 0.02em !important;
   }
-  .phone-box > div {
+  .phone-actions,
+  .phone-box > div:last-child {
     display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
     width: 100% !important;
     margin: 0 !important;
   }
-  .phone-box > div .btn,
-  .phone-box > div a.btn {
+  .phone-actions .btn,
+  .phone-actions a.btn,
+  .phone-box > div:last-child .btn,
+  .phone-box > div:last-child a.btn {
     width: 100% !important;
     min-height: 44px !important;
     display: flex !important;
@@ -823,35 +797,32 @@ img {
     text-align: center !important;
     text-decoration: none !important;
     margin: 0 !important;
+    box-sizing: border-box !important;
   }
 
-  /* Facts Grid Single Column */
+  /* Facts Grid */
   .facts {
-    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 8px !important;
+    width: 100% !important;
   }
   .facts .fact {
-    padding: 8px 10px !important;
-  }
-
-  /* Pitch & Intelligence Box */
-  .pitch {
-    padding: 12px 14px !important;
+    padding: 9px 12px !important;
     border-radius: 10px !important;
   }
-  .pitch p {
-    font-size: 13.5px !important;
-  }
 
-  /* Status Grid 2-Column */
+  /* Outcome Grid */
   .status-grid {
     display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
+    width: 100% !important;
   }
   .status-grid .sbtn {
     min-height: 48px !important;
     font-size: 13px !important;
+    font-weight: 600 !important;
     padding: 8px 6px !important;
     display: flex !important;
     align-items: center !important;
@@ -860,25 +831,14 @@ img {
     border-radius: 10px !important;
   }
 
-  /* Remarks & Scheduler Inputs */
+  /* Remarks & Follow-up */
   #f-rem {
     min-height: 75px !important;
     font-size: 14.5px !important;
-    padding: 10px !important;
-  }
-
-  /* Audio Recording Studio */
-  audio {
+    padding: 10px 12px !important;
     width: 100% !important;
-    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
-  #rec-btn, #rec-stop-btn {
-    min-height: 44px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-  }
-
-  /* Save Outcome Button */
   #save {
     min-height: 50px !important;
     font-size: 15.5px !important;
@@ -887,41 +847,144 @@ img {
     width: 100% !important;
     margin-top: 6px !important;
   }
+  audio {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
 
-  /* Admin KPIs & Allocations */
+  /* 5. ADMIN DASHBOARD & LIVE MONITOR */
   .big-kpis {
+    display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
+    width: 100% !important;
   }
-  .big-kpis .kpi {
+  .big-kpis .kpi,
+  .big-kpis .bk {
     padding: 12px 10px !important;
+    border-radius: 12px !important;
+    min-width: 0 !important;
+    width: 100% !important;
   }
-  .big-kpis .kpi b.num {
+  .bk .ic-box {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 17px !important;
+  }
+  .bk b.num {
     font-size: 22px !important;
   }
-  .alloc {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
+  .bk .txt {
+    font-size: 11.5px !important;
   }
-
-  /* Tables Scrollable Container */
-  .tbl-scroll, .tbl-wrap {
+  .orows {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
     width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
+  }
+  .orow {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto 40px !important;
+    gap: 6px 10px !important;
+    font-size: 13px !important;
+    align-items: center !important;
+  }
+  .phone-wrap {
+    width: 100% !important;
+    max-width: 340px !important;
+    margin: 0 auto !important;
+  }
+  .feed-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    padding: 10px 12px !important;
+  }
+  .fu-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 12px 14px !important;
     border-radius: 12px !important;
   }
+  .fu-row > div:last-child {
+    align-self: stretch !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  /* 6. SHIFT TIMER TAB */
+  .shift-action-row {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .shift-action-row .btn {
+    width: 100% !important;
+    min-height: 46px !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    justify-content: center !important;
+    border-radius: 12px !important;
+  }
+
+  /* 7. DEDICATED INTERESTED CLIENTS TAB */
+  .page-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+  }
+  .page-head h1 {
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+  }
+  .page-head p {
+    font-size: 13px !important;
+  }
+
+  /* 8. DATA TABLES & FILTERS */
+  .tbl-scroll,
+  .tbl-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    margin-block: 10px !important;
+    display: block !important;
+  }
+  .tbl-scroll table,
+  .tbl-wrap table {
+    width: 100% !important;
+    min-width: 600px !important;
+    border-collapse: collapse !important;
+  }
   .toolbar {
+    display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 8px !important;
+    width: 100% !important;
   }
-  .toolbar input, .toolbar select {
+  .toolbar input,
+  .toolbar select {
     width: 100% !important;
     min-height: 42px !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
   }
 
-  /* PIN Modal */
+  /* 9. PIN MODAL */
   .overlay {
     padding: 12px !important;
   }
@@ -943,16 +1006,16 @@ img {
   }
 }
 
-/* EXTRA COMPACT MOBILE (< 380px) */
+/* 10. EXTRA COMPACT PHONES (<= 380px) */
 @media (max-width: 380px) {
   .big-kpis {
     grid-template-columns: 1fr !important;
   }
   .phone-box .ph {
-    font-size: 18px !important;
+    font-size: 18.5px !important;
   }
-  .phone-box > div .btn,
-  .phone-box > div a.btn {
+  .phone-actions .btn,
+  .phone-actions a.btn {
     font-size: 12px !important;
     padding: 6px 4px !important;
   }
@@ -2913,7 +2976,7 @@ function cShift(m){
     </div>
   </div>
 
-  <div class="shift-grid" style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px;margin-bottom:24px">
+  <div class="shift-grid">
     <!-- Big Digital Timer Card -->
     <div class="panel" style="background:#fff;border:1.5px solid var(--line);border-radius:var(--r-lg);padding:28px 24px;text-align:center;box-shadow:0 4px 18px rgba(16,48,95,.04);display:flex;flex-direction:column;justify-content:center;align-items:center">
       <span style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--ink-2);margin-bottom:8px">${timerLabel}</span>
@@ -2925,7 +2988,7 @@ function cShift(m){
       </div>
 
       <!-- Action Buttons -->
-      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%;max-width:440px">
+      <div class="shift-action-row" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%;max-width:440px">
         ${status === 'idle' ? `
           <button id="btn-start-shift" class="btn lg" style="flex:1;min-width:200px;background:var(--green);color:#fff;border-color:var(--green);font-size:15px;font-weight:700;padding:12px 24px;border-radius:12px;box-shadow:0 4px 14px rgba(18,117,52,0.2)">
             ${ic('play',18)} Start Calling Shift
@@ -3089,7 +3152,7 @@ function aTimers(m){
   </div>
 
   <!-- 3 Caller Cards -->
-  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:16px;margin-bottom:24px">
+  <div class="admin-timers-grid">
     ${callers.map(c => {
       const caller = CALLERS[c];
       const sh = SHIFTS[c];
@@ -3434,7 +3497,7 @@ function cDesk(m){
         Aapne apne queue ki saari fresh leads call kar li hain. Submitted aur skipped leads dobara display nahi hongi.
       </p>
 
-      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:28px">
+      <div class="queue-done-stats">
         <div style="background:var(--surface);padding:14px;border-radius:12px">
           <div class="faint" style="font-size:12px;font-weight:600">Calls Done Today</div>
           <b class="num" style="font-size:24px;color:var(--ink)">${st.calls}</b>
@@ -3535,7 +3598,7 @@ function cDesk(m){
       <div class="phone-box" style="padding:12px 14px;background:var(--navy-soft);border:1.5px solid #CFDEEF;border-radius:var(--r);display:flex;align-items:center;gap:12px;margin-block:12px;flex-wrap:wrap">
         <span style="color:var(--cA);display:grid;place-items:center">${ic('phone',22)}</span>
         <b class="ph num" style="font-size:19px;letter-spacing:.02em;color:var(--ink)">${phoneFmt(L.phone)}</b>
-        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <div class="phone-actions" style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn sm" id="copy-ph" style="font-weight:600">${ic('copy',14)} Copy Number</button>
           <a href="tel:${L.phone}" class="btn sm primary" style="text-decoration:none">${ic('phone',14)} Call</a>
           <a href="https://wa.me/91${digits(L.phone)}" target="_blank" class="btn sm" style="text-decoration:none;background:#E8F7EE;color:#12873C;border-color:#CFEBD9;font-weight:600">WhatsApp</a>
