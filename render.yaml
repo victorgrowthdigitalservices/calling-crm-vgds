@@ -10,3 +10,5 @@ services:
         value: 22.12.0
       - key: PORT
         value: 5000
+      - key: DATABASE_URL
+        value: postgresql://postgres:Harharmahadev%409657800016@db.kwtafjxxehbltygwzbgo.supabase.co:5432/postgres

@@ -77,16 +77,76 @@ app.post('/api/recordings/upload', upload.single('recording'), (req, res) => {
 
 // -------------------------------------------------------------
 // Universal State Synchronization for Multi-Device Telecalling CRM
+// Dual-Layer Storage: Supabase Cloud Database + Resilient Local Fallback
 // -------------------------------------------------------------
 const CRM_STATE_FILE = path.join(__dirname, 'crm_state.json');
 
-function getSyncState() {
+let pgPool = null;
+let isCloudDbConnected = false;
+
+// Initialize Supabase PostgreSQL Pool if DATABASE_URL is set
+async function initCloudDatabase() {
+  const defaultDbUrl = 'postgresql://postgres:Harharmahadev%409657800016@db.kwtafjxxehbltygwzbgo.supabase.co:5432/postgres';
+  const dbUrl = process.env.DATABASE_URL || defaultDbUrl;
+  if (!dbUrl || dbUrl.includes('[YOUR-DATABASE-PASSWORD]')) {
+    console.log('ℹ️ Running in resilient local file mode (Supabase DATABASE_URL not yet active).');
+    return;
+  }
+  try {
+    const { Pool } = require('pg');
+    pgPool = new Pool({
+      connectionString: dbUrl,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 5000
+    });
+    const client = await pgPool.connect();
+    console.log('✅ Connected to Supabase Cloud Database!');
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS crm_cloud_sync (
+        key VARCHAR(64) PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at BIGINT NOT NULL
+      );
+    `);
+    client.release();
+    isCloudDbConnected = true;
+
+    // On startup, pull live cloud state if available
+    const res = await pgPool.query('SELECT data FROM crm_cloud_sync WHERE key = $1', ['crm_live_state']);
+    if (res.rows.length > 0) {
+      const cloudData = res.rows[0].data;
+      if (cloudData && Array.isArray(cloudData.leads) && cloudData.leads.length > 0) {
+        fs.writeFileSync(CRM_STATE_FILE, JSON.stringify(cloudData, null, 2), 'utf8');
+        console.log(`✅ Hydrated ${cloudData.leads.length} live leads from Supabase Cloud Database!`);
+      }
+    } else {
+      // Seed initial 500 leads to Supabase
+      const localState = getLocalSyncState();
+      if (localState) {
+        await pgPool.query(
+          'INSERT INTO crm_cloud_sync (key, data, updated_at) VALUES ($1, $2, $3)',
+          ['crm_live_state', JSON.stringify(localState), localState.updatedAt || Date.now()]
+        );
+        console.log('✅ Seeded initial 500 leads to Supabase Cloud Database!');
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️ Cloud Database connection notice (using local fallback):', err.message);
+    isCloudDbConnected = false;
+  }
+}
+
+function getLocalSyncState() {
   if (fs.existsSync(CRM_STATE_FILE)) {
     try {
       return JSON.parse(fs.readFileSync(CRM_STATE_FILE, 'utf8'));
     } catch(e) {}
   }
   return null;
+}
+
+function getSyncState() {
+  return getLocalSyncState();
 }
 
 function saveSyncState(data) {
@@ -96,8 +156,22 @@ function saveSyncState(data) {
   } catch(e) {
     console.error('Error writing crm_state.json:', e);
   }
+  // Async background write to Supabase if connected
+  if (isCloudDbConnected && pgPool) {
+    pgPool.query(
+      `INSERT INTO crm_cloud_sync (key, data, updated_at)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (key) DO UPDATE SET data = $2, updated_at = $3`,
+      ['crm_live_state', JSON.stringify(data), data.updatedAt]
+    ).catch(err => {
+      console.warn('Background Supabase sync notice:', err.message);
+    });
+  }
   return data;
 }
+
+// Initialize on bootup
+initCloudDatabase();
 
 // Full State Pull
 app.get('/api/sync/state', (req, res) => {
