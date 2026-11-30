@@ -31,6 +31,42 @@ const storage = multer.diskStorage({
 const upload = multer({ storage, limits: { fileSize: 100 * 1024 * 1024 } });
 app.use('/uploads', express.static(uploadDir));
 
+// Supabase Cloud Audio Fallback: Streams permanent audio if local file was cleared by Render restart/redeploy
+app.get('/uploads/:filename', async (req, res) => {
+  const filename = req.params.filename;
+  const localPath = path.join(uploadDir, filename);
+
+  if (fs.existsSync(localPath)) {
+    return res.sendFile(localPath);
+  }
+
+  if (isCloudDbConnected && pgPool) {
+    try {
+      const result = await pgPool.query(
+        'SELECT filename, mimetype, size, data FROM crm_audio_recordings WHERE filename = $1',
+        [filename]
+      );
+      if (result.rows.length > 0) {
+        const row = result.rows[0];
+        try {
+          fs.writeFileSync(localPath, row.data);
+        } catch (e) {}
+
+        res.set({
+          'Content-Type': row.mimetype || 'audio/mpeg',
+          'Content-Length': row.size,
+          'Accept-Ranges': 'bytes'
+        });
+        return res.send(row.data);
+      }
+    } catch (err) {
+      console.error('Error fetching audio from Supabase Cloud:', err.message);
+    }
+  }
+
+  res.status(404).send('Audio recording not found');
+});
+
 // Helper: Authentication Middleware (Simple & rock solid)
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -59,12 +95,35 @@ function adminOnly(req, res, next) {
 }
 
 
-// Audio Call Recording Upload
-app.post('/api/recordings/upload', upload.single('recording'), (req, res) => {
+// Audio Call Recording Upload (Dual-Save: Local Disk + Permanent Supabase Cloud Storage)
+app.post('/api/recordings/upload', upload.single('recording'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No audio recording file uploaded' });
   }
   const fileUrl = `/uploads/${req.file.filename}`;
+
+  // Persist permanently into Supabase Cloud crm_audio_recordings table
+  if (isCloudDbConnected && pgPool) {
+    try {
+      const fileBuffer = fs.readFileSync(req.file.path);
+      await pgPool.query(`
+        INSERT INTO crm_audio_recordings (id, filename, original_name, mimetype, size, data)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (filename) DO UPDATE SET data = $6, size = $5
+      `, [
+        'rec-' + req.file.filename,
+        req.file.filename,
+        req.file.originalname,
+        req.file.mimetype || 'audio/mpeg',
+        req.file.size,
+        fileBuffer
+      ]);
+      console.log(`✅ Audio recording ${req.file.filename} permanently saved to Supabase Cloud!`);
+    } catch (dbErr) {
+      console.error('⚠️ Supabase recording save error:', dbErr.message);
+    }
+  }
+
   res.json({
     success: true,
     url: fileUrl,
@@ -107,9 +166,35 @@ async function initCloudDatabase() {
         data JSONB NOT NULL,
         updated_at BIGINT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS crm_audio_recordings (
+        id VARCHAR(255) PRIMARY KEY,
+        filename VARCHAR(500) NOT NULL UNIQUE,
+        original_name VARCHAR(500),
+        mimetype VARCHAR(100),
+        size BIGINT,
+        data BYTEA NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_audio_filename ON crm_audio_recordings(filename);
     `);
     client.release();
     isCloudDbConnected = true;
+
+    // Warm up uploads folder from Supabase if needed
+    try {
+      const recRes = await pgPool.query('SELECT filename, data FROM crm_audio_recordings');
+      for (const row of recRes.rows) {
+        const dest = path.join(uploadDir, row.filename);
+        if (!fs.existsSync(dest)) {
+          fs.writeFileSync(dest, row.data);
+        }
+      }
+      if (recRes.rows.length > 0) {
+        console.log(`✅ Restored ${recRes.rows.length} audio recordings from Supabase Cloud Storage!`);
+      }
+    } catch (recErr) {
+      console.warn('Notice restoring audio recordings from Supabase:', recErr.message);
+    }
 
     // On startup, pull live cloud state if available
     const res = await pgPool.query('SELECT data FROM crm_cloud_sync WHERE key = $1', ['crm_live_state']);
@@ -357,7 +442,8 @@ app.post('/api/auth/portal-login', (req, res) => {
   const usernameMap = {
     'admin': 'admin',
     'a': 'caller_a',
-    'b': 'caller_b'
+    'b': 'caller_b',
+    'c': 'caller_c'
   };
   const targetUsername = usernameMap[portal ? portal.toLowerCase() : ''];
   if (!targetUsername) {
@@ -445,6 +531,7 @@ app.post('/api/leads/upload', authMiddleware, adminOnly, upload.single('file'), 
       callerMap[c.username.toLowerCase()] = c;
       if (c.username === 'caller_a') callerMap['a'] = c;
       if (c.username === 'caller_b') callerMap['b'] = c;
+      if (c.username === 'caller_c') callerMap['c'] = c;
     });
 
     let assignedCaller = null;

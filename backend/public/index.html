@@ -61,7 +61,7 @@ button{cursor:pointer}
 .portal-head h1{font-size:32px;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.2;margin:0}
 .portal-head p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.5}
 
-.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;width:100%;max-width:1040px;margin:0 auto}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;width:100%;max-width:1200px;margin:0 auto}
 
 
 
@@ -431,9 +431,9 @@ img {
   }
   .portal-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    max-width: 1040px !important;
-    gap: 20px !important;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+    max-width: 1240px !important;
+    gap: 18px !important;
     margin: 0 auto !important;
   }
   .desk {
@@ -513,7 +513,7 @@ img {
     padding-inline: 14px !important;
   }
   .portal-grid {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     max-width: 680px !important;
     margin: 0 auto !important;
     gap: 16px !important;
@@ -1078,10 +1078,11 @@ const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 2
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ======================= Config ======================= */
-const PASS={admin:['1313','4090'],A:['4132'],B:['2310']};
+const PASS={admin:['1313','4090'],A:['4132'],B:['2310'],C:['0101']};
 const _CALLERS={
-  A:{name:'Jumana Malekul',short:'Jumana',initial:'J',color:'var(--cA)',soft:'var(--cA-soft)',hex:'#2F66D0'},
-  B:{name:'Sameena Rubab',short:'Sameena',initial:'S',color:'var(--cB)',soft:'var(--cB-soft)',hex:'#17A34A'}
+  A:{name:'Jumana Malekul',short:'Jumana',initial:'J',color:'var(--cA)',soft:'var(--cA-soft)',hex:'#2F66D0',designation:'Telecaller'},
+  B:{name:'Sameena Rubab',short:'Sameena',initial:'S',color:'var(--cB)',soft:'var(--cB-soft)',hex:'#17A34A',designation:'Telecaller'},
+  C:{name:'Satish',short:'Satish',initial:'St',color:'#7C3AED',soft:'#F5F3FF',hex:'#7C3AED',designation:'Senior Sales Executive'}
 };
 // Resilient Proxy for CALLERS: Prevents any undefined crashes across legacy logs or added desks
 const CALLERS = new Proxy(_CALLERS, {
@@ -1555,7 +1556,7 @@ function renderPortal(){
     </div>
 
     <div class="portal-grid">
-      ${Object.keys(CALLERS).map(c => card(c, `${CALLERS[c].name} Desk`, 'Dedicated calling queue, objection-ready pitch scripts, client details, and quick-log outcomes.', 'phone', cm(c), '', CALLERS[c].short.toUpperCase())).join('')}
+      ${Object.keys(CALLERS).map(c => card(c, `${CALLERS[c].name} Desk`, CALLERS[c].designation ? `${CALLERS[c].designation} calling workspace, team tracking, client details & quick-log outcomes.` : 'Dedicated calling queue, objection-ready pitch scripts, client details, and quick-log outcomes.', 'phone', cm(c), '', (CALLERS[c].designation || CALLERS[c].short).toUpperCase())).join('')}
       ${card('admin','Admin Command Center','Live telemetry, interested leads pipeline, caller timers, call recordings & allocation.','shield',`${LEADS.length} leads in database · ${Object.keys(CALLERS).length} active callers`,'admin','ADMIN MASTER')}
       
       
@@ -1885,16 +1886,28 @@ const CALLER_TABS=[
   ['mine','My Leads','list'],
   ['shift','Shift & Work Timer','clock']
 ];
+const SATISH_TABS=[
+  ['desk','Calling Desk','phone'],
+  ['interested','Interested Clients','target'],
+  ['follow','My Follow-ups','bell'],
+  ['team_follow','Team Follow-ups','users'],
+  ['team_recordings','Team Recordings','mic'],
+  ['mine','My Leads','list'],
+  ['shift','Shift & Work Timer','clock']
+];
 function render(){
   if(!S.role){renderPortal();return}
   const isA=S.role==='admin';
-  const tabs=isA?ADMIN_TABS:CALLER_TABS;
+  const isSatish=S.role==='C';
+  const tabs=isA?ADMIN_TABS:(isSatish?SATISH_TABS:CALLER_TABS);
   const pillHtml=isA?`<span class="role-pill" style="background:var(--green-soft);color:var(--green-600)"><span class="av" style="background:var(--green)">${ic('shield',14)}</span>Admin</span>`
     :`<span class="role-pill" style="background:${CALLERS[S.role].soft};color:${CALLERS[S.role].color}"><span class="av" style="background:${CALLERS[S.role].color}">${CALLERS[S.role].initial}</span>${CALLERS[S.role].name}</span>`;
   const count=k=>{
     if(isA&&k==='history'){const n=LEADS.filter(isDue).length;return n?`<span class="count hot">${n} due</span>`:''}
     if(isA&&k==='leads'){const n=LEADS.filter(l=>!l.caller).length;return n?`<span class="count">${n} unassigned</span>`:''}
     if(!isA&&k==='follow'){const n=LEADS.filter(l=>l.caller===S.role&&isDue(l)).length;return n?`<span class="count hot">${n}</span>`:''}
+    if(!isA&&k==='team_follow'){const n=LEADS.filter(l=>(l.caller==='A'||l.caller==='B')&&isDue(l)).length;return n?`<span class="count hot">${n} due</span>`:''}
+    if(!isA&&k==='team_recordings'){const n=RECORDINGS.filter(r=>r.caller==='A'||r.caller==='B').length;return n?`<span class="count">${n}</span>`:''}
     if(!isA&&k==='mine'){return `<span class="count">${LEADS.filter(l=>l.caller===S.role).length}</span>`}
     return '';
   };
@@ -1934,7 +1947,7 @@ function renderTab(){
   if(S.role === 'admin' && (S.tab === 'dispatch' || S.tab === 'reports' || !S.tab)){
     S.tab = 'live';
   }
-  const f={live:aLive,timers:aTimers,leads:aLeads,recordings:aRecordings,history:aHistory,shift:cShift,desk:cDesk,interested:cInterested,mine:cMine,follow:cFollow,perf:cPerf}[S.tab];
+  const f={live:aLive,timers:aTimers,leads:aLeads,recordings:aRecordings,history:aHistory,shift:cShift,desk:cDesk,interested:cInterested,mine:cMine,follow:cFollow,perf:cPerf,team_follow:cTeamFollow,team_recordings:cTeamRecordings}[S.tab];
   if(f) f(m);
   else if(S.role === 'admin') { S.tab = 'live'; aLive(m); }
   else { S.tab = 'desk'; cDesk(m); }
@@ -2717,7 +2730,8 @@ function firstQueueIdx(c){const ls=LEADS.filter(l=>l.caller===c);let i=ls.findIn
 const SHIFT_STORAGE_KEY = 'vgds_crm_shifts_v500';
 let SHIFTS = {
   A: { status: 'idle', activeSec: 0, breakSec: 0, currentShiftStart: null, lastResumeTime: null, lastBreakStart: null, history: [] },
-  B: { status: 'idle', activeSec: 0, breakSec: 0, currentShiftStart: null, lastResumeTime: null, lastBreakStart: null, history: [] }
+  B: { status: 'idle', activeSec: 0, breakSec: 0, currentShiftStart: null, lastResumeTime: null, lastBreakStart: null, history: [] },
+  C: { status: 'idle', activeSec: 0, breakSec: 0, currentShiftStart: null, lastResumeTime: null, lastBreakStart: null, history: [] }
 };
 function ensureShift(c){
   if(!SHIFTS[c]){
@@ -4140,6 +4154,247 @@ function cPerf(m){
     <div class="tbl-wrap"><table><thead><tr><th>Period</th><th class="r">Calls</th><th class="r">Unique</th><th class="r">Received</th><th class="r">Interested</th><th class="r">Not interested</th><th class="r">Converted</th><th class="r">Avg/day</th><th class="r">Conv. rate</th></tr></thead>
     <tbody>${[['Today',t],['Last 7 days',w],['Last 30 days',mo]].map(([l,s])=>`<tr><td><b>${l}</b></td>${['calls','unique','received','interested','notInterested','converted','avg'].map(k=>`<td class="r">${s[k]}</td>`).join('')}<td class="r"><b>${s.rate}%</b></td></tr>`).join('')}</tbody></table></div>
   </section>`;
+}
+
+/* ======================= SENIOR SALES EXEC: Team Follow-ups ======================= */
+function cTeamFollow(m){
+  if(!S.teamFollowCaller) S.teamFollowCaller = 'all';
+  const filterCaller = S.teamFollowCaller;
+  
+  // Leads assigned to Jumana ('A') or Sameena ('B') or other team members with pending follow-up
+  const teamLeads = LEADS.filter(l => {
+    if(!l.caller || l.caller === S.role) return false;
+    if(filterCaller !== 'all' && l.caller !== filterCaller) return false;
+    return pendingFU(l);
+  }).sort((a,b)=>a.followUp-b.followUp);
+
+  const n = Date.now(), eod = dayStart(n) + DAY;
+  const over = teamLeads.filter(l => l.followUp <= n);
+  const today = teamLeads.filter(l => l.followUp > n && l.followUp < eod);
+  const later = teamLeads.filter(l => l.followUp >= eod);
+
+  const callerFilterBtns = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn ${filterCaller==='all'?'primary':''}" data-tfc="all">All Team Callers (${LEADS.filter(l=>l.caller&&l.caller!==S.role&&pendingFU(l)).length})</button>
+      ${Object.keys(CALLERS).filter(c=>c!==S.role).map(c=>{
+        const cnt = LEADS.filter(l=>l.caller===c&&pendingFU(l)).length;
+        return `<button class="btn ${filterCaller===c?'primary':''}" data-tfc="${c}">${av(c)} ${CALLERS[c].name} (${cnt})</button>`;
+      }).join('')}
+    </div>
+  `;
+
+  const row = (l, isOver) => {
+    const last = [...l.history].reverse().find(e=>e.status!=='NOTE');
+    const cleanPhone = (l.phone || '').replace(/\D/g, '');
+    const waText = encodeURIComponent(`Hi ${l.name || ''}, this is Satish, Senior Sales Executive from Victor Growth Digital Services regarding your discussion with ${CALLERS[l.caller] ? CALLERS[l.caller].name : 'our team'}.`);
+    const waLink = `https://wa.me/91${cleanPhone}?text=${waText}`;
+
+    return `
+    <div class="card fu-row ${isOver?'over':''}" style="border:1.5px solid ${isOver?'#FCA5A5':'var(--line)'};border-radius:var(--r);padding:14px 16px;background:${isOver?'#FEF2F2':'#fff'};display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 1px 4px rgba(16,48,95,.04)">
+      <div style="display:flex;align-items:center;gap:12px;min-width:240px;flex:1">
+        ${av(l.caller, 'lg')}
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:15px;color:var(--ink)">${esc(l.company)}</b>
+            <span class="role-tag" style="background:${(CALLERS[l.caller]||{}).soft||'#EEF2F6'};color:${(CALLERS[l.caller]||{}).color||'#334155'};font-size:11px;padding:2px 7px;border-radius:4px;font-weight:600">
+              Assigned: ${(CALLERS[l.caller]||{}).name||l.caller}
+            </span>
+          </div>
+          <div class="muted" style="font-size:12.5px;margin-top:2px">
+            ${esc(l.name)} · <a href="tel:${cleanPhone}" class="num" style="color:var(--ink);font-weight:600;text-decoration:none">${phoneFmt(l.phone)}</a> · ${esc(l.city || 'India')}
+          </div>
+        </div>
+      </div>
+
+      <div style="flex:1;min-width:200px;font-size:12.5px;color:var(--ink-2);background:rgba(255,255,255,.6);padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.04)">
+        <b>Last Remark:</b> ${last ? esc(last.remark) : 'No call remark logged'}
+      </div>
+
+      <div style="display:grid;justify-items:end;gap:4px;min-width:130px">
+        <span class="when num" style="font-weight:700;color:${isOver?'var(--red-600)':'var(--blue-700)'}">
+          ${isOver ? '⚠ Overdue: ' : '📅 '}${fmtDT(l.followUp)}
+        </span>
+        ${pill(l.status)}
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <a href="tel:${cleanPhone}" class="btn sm ${isOver?'primary':''}" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px">
+          ${ic('phone',13)} Call
+        </a>
+        <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn sm" style="background:#25D366;color:#fff;border-color:#22C55E;text-decoration:none;display:inline-flex;align-items:center;gap:5px">
+          WhatsApp
+        </a>
+        <button class="btn sm soft" data-open="${l.id}" style="display:inline-flex;align-items:center;gap:5px">
+          Open Lead
+        </button>
+      </div>
+    </div>`;
+  };
+
+  const sec = (title, arr, isOver, color) => `
+    <section class="fu-sec" style="margin-bottom:24px">
+      <div class="sec-title" style="color:${color};font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span>${title}</span>
+        <span class="count num" style="background:${isOver?'var(--red-soft)':'var(--line)'};color:${isOver?'var(--red-600)':'var(--ink)'};padding:2px 8px;border-radius:12px;font-size:12px">
+          ${arr.length}
+        </span>
+      </div>
+      ${arr.length ? `<div style="display:grid;gap:10px">${arr.map(l => row(l, isOver)).join('')}</div>` : `<div class="empty" style="padding:16px;background:var(--surface);border-radius:var(--r);text-align:center;color:var(--ink-3)">No callbacks scheduled in this category.</div>`}
+    </section>
+  `;
+
+  m.innerHTML = `
+  <div class="page-head">
+    <div>
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;background:var(--cA-soft);color:var(--cA);font-size:11.5px;font-weight:700;letter-spacing:.05em;margin-bottom:6px">
+        SENIOR SALES EXECUTIVE OVERSIGHT
+      </div>
+      <h1>Team Follow-ups & Callbacks</h1>
+      <p>Oversee, assist, or take over all follow-up calls scheduled by Jumana Malekul and Sameena Rubab in real-time.</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="faint num" style="font-size:13px">${over.length} Overdue Callbacks</span>
+    </div>
+  </div>
+
+  <section class="panel">
+    ${callerFilterBtns}
+    ${sec('Due Now / Overdue Callbacks', over, true, 'var(--warn)')}
+    ${sec('Scheduled for Later Today', today, false, '#1E57B0')}
+    ${sec('Upcoming Callbacks', later, false, 'var(--ink)')}
+  </section>`;
+
+  m.querySelectorAll('[data-tfc]').forEach(b => {
+    b.onclick = () => {
+      S.teamFollowCaller = b.dataset.tfc;
+      cTeamFollow(m);
+    };
+  });
+
+  m.querySelectorAll('[data-open]').forEach(b => {
+    b.onclick = () => openInDesk(+b.dataset.open);
+  });
+}
+
+/* ======================= SENIOR SALES EXEC: Team Audio Recordings ======================= */
+function cTeamRecordings(m){
+  if(!S.teamRecFilter) S.teamRecFilter = {caller:'all',status:'all',q:''};
+  const filter = S.teamRecFilter;
+  const q = (filter.q || '').trim().toLowerCase();
+
+  let rows = RECORDINGS.filter(r => {
+    if(filter.caller !== 'all' && r.caller !== filter.caller) return false;
+    if(filter.status !== 'all' && r.status !== filter.status) return false;
+    if(q){
+      const match = (r.company + ' ' + r.name + ' ' + r.phone + ' ' + (r.remark||'')).toLowerCase();
+      if(!match.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const countTotal = RECORDINGS.length;
+
+  m.innerHTML = `
+  <div class="page-head">
+    <div>
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;background:var(--cA-soft);color:var(--cA);font-size:11.5px;font-weight:700;letter-spacing:.05em;margin-bottom:6px">
+        SENIOR SALES EXECUTIVE QUALITY AUDIT
+      </div>
+      <h1>Team Audio Call Recordings</h1>
+      <p>Audit and listen to client conversation recordings uploaded by Jumana Malekul and Sameena Rubab. Verify client interest and pitch compliance.</p>
+    </div>
+    <span class="faint num" style="font-size:13px">${countTotal} Total Recordings Uploaded</span>
+  </div>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ${filter.caller==='all'?'primary':''}" id="trf-all">All Team (${countTotal})</button>
+        ${Object.keys(CALLERS).map(c => {
+          const cnt = RECORDINGS.filter(r => r.caller === c).length;
+          return `<button class="btn ${filter.caller===c?'primary':''}" data-trf="${c}">${av(c)} ${CALLERS[c].name} (${cnt})</button>`;
+        }).join('')}
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <select class="select" id="trf-status">
+          <option value="all" ${filter.status==='all'?'selected':''}>All Outcomes</option>
+          ${Object.keys(ST).map(k=>`<option value="${k}" ${filter.status===k?'selected':''}>${ST[k].label}</option>`).join('')}
+        </select>
+        <input class="input" id="trf-q" placeholder="Search company, client, phone..." value="${esc(filter.q)}" style="width:230px">
+      </div>
+    </div>
+
+    ${rows.length === 0 ? `
+    <div class="empty" style="padding:48px 20px;text-align:center;background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r-lg)">
+      <div style="font-size:42px;margin-bottom:12px;color:var(--ink-3)">${ic('mic',42)}</div>
+      <h3 style="font-size:18px;font-weight:700;color:var(--ink);margin:0 0 6px">No recordings found</h3>
+      <p class="muted" style="max-width:540px;margin:0 auto;font-size:13.5px;line-height:1.5">
+        Recordings uploaded by telecallers during their calls will appear here automatically with instant audio streaming and download capability.
+      </p>
+    </div>` : `
+    <div style="display:grid;gap:14px">
+      ${rows.map(r => `
+      <div class="card" style="border:1.5px solid var(--line);border-radius:var(--r);padding:18px 20px;background:#fff;box-shadow:0 2px 6px rgba(16,48,95,.03);display:grid;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;align-items:center;gap:12px">
+            ${av(r.caller, 'lg')}
+            <div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <b style="font-size:16px;color:var(--ink)">${esc(r.company)}</b>
+                <span class="faint" style="font-size:13px">(${esc(r.name)})</span>
+              </div>
+              <div class="muted" style="font-size:12.5px;margin-top:2px">
+                <span style="display:inline-flex;align-items:center;gap:4px;vertical-align:middle">${ic('phone',14)}</span> <b class="num">${phoneFmt(r.phone)}</b> · ${esc(r.city || 'India')} · Logged ${fmtDT(r.date)} by <b>${(CALLERS[r.caller]||{}).name||r.caller}</b>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            ${pill(r.status)}
+            <a href="${r.url}" download="${esc(r.file || 'recording.mp3')}" class="btn sm soft" style="display:inline-flex;align-items:center;gap:6px">
+              ${ic('download', 14)} Download
+            </a>
+          </div>
+        </div>
+
+        ${r.remark ? `<div style="font-size:13px;background:var(--surface);border-left:3px solid var(--line);padding:8px 12px;border-radius:4px;color:var(--ink-2)">
+          <b>Caller Note:</b> ${esc(r.remark)}
+        </div>` : ''}
+
+        <div style="background:var(--navy-soft);border:1px solid #D5E2F5;border-radius:var(--r);padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;min-width:180px">
+            ${ic('audio',18)}
+            <div>
+              <div style="font-weight:600;font-size:12.5px;color:var(--ink);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file || 'Audio Recording')}</div>
+              <div class="faint" style="font-size:11px">${r.size ? Math.round(r.size/1024) + ' KB' : 'Audio File'}</div>
+            </div>
+          </div>
+          <audio controls src="${r.url}" style="flex:1;min-width:260px;height:36px"></audio>
+        </div>
+      </div>`).join('')}
+    </div>`}
+  </section>`;
+
+  const bAll = m.querySelector('#trf-all');
+  if(bAll) bAll.onclick = ()=>{ S.teamRecFilter.caller = 'all'; cTeamRecordings(m); };
+  m.querySelectorAll('[data-trf]').forEach(b => {
+    b.onclick = () => { S.teamRecFilter.caller = b.dataset.trf; cTeamRecordings(m); };
+  });
+
+  const selStatus = m.querySelector('#trf-status');
+  if(selStatus) selStatus.onchange = e =>{ S.teamRecFilter.status = e.target.value; cTeamRecordings(m); };
+
+  const inQ = m.querySelector('#trf-q');
+  if(inQ) inQ.oninput = () =>{
+    S.teamRecFilter.q = inQ.value;
+    const pos = inQ.selectionStart;
+    cTeamRecordings(m);
+    const updatedIn = m.querySelector('#trf-q');
+    if(updatedIn){
+      updatedIn.focus();
+      updatedIn.setSelectionRange(pos, pos);
+    }
+  };
 }
 
 (function initSession(){
