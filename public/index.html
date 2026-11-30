@@ -1201,9 +1201,7 @@ function loadStorage(){
       const arr = JSON.parse(raw);
       if(Array.isArray(arr) && arr.length > 0){
         LEADS = arr;
-        LEADS.forEach((l, idx) => {
-          if(l.caller === 'C') l.caller = (idx % 2 === 0) ? 'A' : 'B';
-        });
+        // Caller C (Satish) leads preserved
         SEQ = +(localStorage.getItem('vgds_crm_seq_v500') || (LEADS.length + 1));
         return true;
       }
