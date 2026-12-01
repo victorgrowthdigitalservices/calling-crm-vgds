@@ -1735,7 +1735,6 @@ const CALLER_TABS=[
   ['desk','Calling Desk','phone'],
   ['interested','Interested Clients','target'],
   ['follow','Follow-ups','bell'],
-  ['self_lead','Self-Sourced Lead','upload'],
   ['mine','My Leads','list'],
   ['shift','Shift & Work Timer','clock']
 ];
@@ -1745,7 +1744,6 @@ const SATISH_TABS=[
   ['follow','My Follow-ups','bell'],
   ['team_follow','Team Follow-ups','users'],
   ['team_recordings','Team Recordings','mic'],
-  ['self_lead','Self-Sourced Lead','upload'],
   ['mine','My Leads','list'],
   ['shift','Shift & Work Timer','clock']
 ];
@@ -1801,7 +1799,7 @@ function renderTab(){
   if(S.role === 'admin' && (S.tab === 'dispatch' || S.tab === 'reports' || !S.tab)){
     S.tab = 'live';
   }
-  const f={live:aLive,timers:aTimers,leads:aLeads,recordings:aRecordings,history:aHistory,shift:cShift,desk:cDesk,interested:cInterested,mine:cMine,follow:cFollow,perf:cPerf,team_follow:cTeamFollow,team_recordings:cTeamRecordings,self_lead:cSelfLead}[S.tab];
+  const f={live:aLive,timers:aTimers,leads:aLeads,recordings:aRecordings,history:aHistory,shift:cShift,desk:cDesk,interested:cInterested,mine:cMine,follow:cFollow,perf:cPerf,team_follow:cTeamFollow,team_recordings:cTeamRecordings}[S.tab];
   if(f) f(m);
   else if(S.role === 'admin') { S.tab = 'live'; aLive(m); }
   else { S.tab = 'desk'; cDesk(m); }
@@ -3728,46 +3726,52 @@ function cDesk(m){
   if(cv) cv.onchange = () => D.conv = cv.checked;
 
   // Recording file handler -> Direct upload to Supabase Storage ("recordings")
+  let cDeskUploadPromise = null;
   const cRecFile = m.querySelector('#c-rec-file');
   if(cRecFile){
-    cRecFile.onchange = async () => {
+    cRecFile.onchange = () => {
       const file = cRecFile.files[0];
       if(!file) return;
       const lbl = m.querySelector('label[for="c-rec-file"]');
       if(lbl) lbl.textContent = 'Uploading...';
       toast('Uploading call recording to Supabase...');
-      try {
-        const fd = new FormData();
-        fd.append('recording', file);
-        const res = await fetch('/api/recordings/upload', { method: 'POST', body: fd });
-        const data = await res.json();
-        if(!res.ok || !data.success || !data.url) {
-          throw new Error(data.error || 'Supabase Storage upload failed');
+      cDeskUploadPromise = (async () => {
+        try {
+          const fd = new FormData();
+          fd.append('recording', file);
+          const res = await fetch('/api/recordings/upload', { method: 'POST', body: fd });
+          const data = await res.json();
+          if(!res.ok || !data.success || !data.url) {
+            throw new Error(data.error || 'Supabase Storage upload failed');
+          }
+          D.recording = {
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            url: data.url,
+            serverUrl: data.url,
+            storagePath: data.storagePath || '',
+            uploadedAt: Date.now()
+          };
+          toast(D.status ? 'Recording uploaded! Click Save Call Outcome.' : 'Recording uploaded! Now select a Call Outcome & click Save.');
+          cDesk(m);
+        } catch(err) {
+          console.error('Recording upload error:', err);
+          D.recording = null;
+          cRecFile.value = '';
+          if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Audio`;
+          toast('Recording upload failed: ' + err.message);
+          throw err;
+        } finally {
+          cDeskUploadPromise = null;
         }
-        D.recording = {
-          name: file.name,
-          size: file.size,
-          type: file.type,
-          url: data.url,
-          serverUrl: data.url,
-          storagePath: data.storagePath || '',
-          uploadedAt: Date.now()
-        };
-        toast(D.status ? 'Recording uploaded! Click Save Call Outcome.' : 'Recording uploaded! Now select a Call Outcome & click Save.');
-        cDesk(m);
-      } catch(err) {
-        console.error('Recording upload error:', err);
-        D.recording = null;
-        cRecFile.value = '';
-        if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Audio`;
-        toast('Recording upload failed: ' + err.message);
-      }
+      })();
     };
   }
 
   const cRecDel = m.querySelector('#c-rec-del');
   if(cRecDel){
-    cRecDel.onclick = () => { D.recording = null; cDesk(m); };
+    cRecDel.onclick = () => { D.recording = null; cDeskUploadPromise = null; cDesk(m); };
   }
 
   // Save Outcome & Send to Admin (Supabase-first with strict error check)
@@ -3796,6 +3800,7 @@ function cDesk(m){
       }
     }
 
+    if(cDeskUploadPromise) { try { await cDeskUploadPromise; } catch(err) { resetBtn(); return; } }
     // Ensure audio recording is uploaded to Supabase Storage if attached
     if(cRecFile && cRecFile.files && cRecFile.files[0] && (!D.recording || !D.recording.serverUrl)){
       try {
@@ -4165,188 +4170,6 @@ function cTeamFollow(m){
 }
 
 
-
-/* ======================= CALLER: Self-Sourced Lead & Recording Submission ======================= */
-function cSelfLead(m){
-  if(!S.selfLead) S.selfLead = { phone:'', status:'INT', recording:null };
-  const D = S.selfLead;
-  const mySelfLeads = LEADS.filter(l => l.caller === S.role && (l.source || '').startsWith('Self-Sourced')).sort((a,b) => b.id - a.id);
-
-  m.innerHTML = `
-  <div class="page-head">
-    <div>
-      <h1>Self-Sourced Call Entry</h1>
-      <p>Agar aapne khud se kisi client ko call kiya hai toh yahan Number, Interested / Not Interested aur Call Recording add karke Submit karein.</p>
-    </div>
-    <span class="faint num" style="font-size:13px">${mySelfLeads.length} Submitted</span>
-  </div>
-
-  <section class="panel" style="max-width:560px">
-    <form id="sl-form" style="display:grid;gap:16px">
-      <div class="field">
-        <label for="sl-phone" style="font-size:13px;font-weight:700">Phone Number *</label>
-        <input class="input" id="sl-phone" type="tel" placeholder="Enter 10-digit phone number" value="${esc(D.phone)}" required style="font-size:15px;padding:11px 14px">
-      </div>
-
-      <div class="field">
-        <label style="font-size:13px;font-weight:700">Call Result *</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
-          <button type="button" class="btn ${D.status==='INT'?'primary':''}" data-slst="INT" style="justify-content:center;padding:12px;font-weight:700;font-size:14px">
-            Interested
-          </button>
-          <button type="button" class="btn ${D.status==='NI'?'primary':''}" data-slst="NI" style="justify-content:center;padding:12px;font-weight:700;font-size:14px;${D.status==='NI'?'background:#DC2626;border-color:#DC2626;color:#fff':''}">
-            Not Interested
-          </button>
-        </div>
-      </div>
-
-      <div class="recording-box" style="background:#F8FAFD;border:1.5px dashed #CBDCF0;border-radius:var(--r);padding:14px;display:grid;gap:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <span style="font-weight:700;font-size:13px;color:var(--ink);display:inline-flex;align-items:center;gap:6px">
-            ${ic('mic',16)} Call Recording
-          </span>
-          <label for="sl-rec-file" class="btn sm" id="sl-rec-lbl" style="cursor:pointer;background:#fff;border-color:var(--line)">
-            ${ic('upload',14)} ${D.recording ? 'Change Audio' : 'Upload Recording'}
-          </label>
-          <input type="file" id="sl-rec-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.weba" hidden>
-        </div>
-        ${D.recording ? `
-        <div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;flex-wrap:wrap">
-          <div style="flex:1;min-width:120px;overflow:hidden">
-            <div style="font-weight:600;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(D.recording.name)}</div>
-          </div>
-          <audio controls src="${D.recording.url}" style="height:32px;max-width:220px"></audio>
-          <button type="button" class="btn sm" id="sl-rec-del" style="color:var(--warn);border-color:#F8D7DA;padding:4px 10px">Remove</button>
-        </div>` : ''}
-      </div>
-
-      <button type="submit" class="btn primary" id="sl-submit" style="justify-content:center;padding:13px;font-size:14.5px;font-weight:700">
-        ${ic('check',16)} Submit & Send to Admin
-      </button>
-    </form>
-  </section>
-
-  ${mySelfLeads.length ? `
-  <section class="panel" style="margin-top:18px">
-    <div class="panel-h"><h3>Submitted Self-Sourced Calls</h3><span class="faint num">${mySelfLeads.length}</span></div>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th>Phone</th><th>Status</th><th>Call Recording</th></tr></thead>
-        <tbody>
-          ${mySelfLeads.slice(0, 30).map(l => `
-            <tr>
-              <td class="num"><b>${phoneFmt(l.phone)}</b></td>
-              <td>${pill(l.status)}</td>
-              <td>${l.recordingUrl ? `<audio controls src="${esc(l.recordingUrl)}" style="height:28px;max-width:210px"></audio>` : '<span class="faint">—</span>'}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  </section>` : ''}
-  `;
-
-  m.querySelector('#sl-phone').oninput = e => D.phone = e.target.value;
-
-  m.querySelectorAll('[data-slst]').forEach(b => b.onclick = () => {
-    D.status = b.dataset.slst;
-    cSelfLead(m);
-  });
-
-  let slUploadPromise = null;
-  const recIn = m.querySelector('#sl-rec-file');
-  if(recIn){
-    recIn.onchange = () => {
-      const file = recIn.files[0];
-      if(!file) return;
-      const lbl = m.querySelector('#sl-rec-lbl');
-      if(lbl) lbl.textContent = 'Uploading...';
-      toast('Uploading call recording...');
-      slUploadPromise = (async () => {
-        try {
-          const fd = new FormData();
-          fd.append('recording', file);
-          const res = await fetch('/api/recordings/upload', { method: 'POST', body: fd });
-          const data = await res.json();
-          if(!res.ok || !data.success || !data.url) throw new Error(data.error || 'Upload failed');
-          D.recording = { name: file.name, size: file.size, type: file.type, url: data.url, serverUrl: data.url, storagePath: data.storagePath || '' };
-          toast('Recording uploaded! Click Submit.');
-          if(document.getElementById('sl-form')) cSelfLead(m);
-        } catch(err) {
-          console.error('Self-lead recording upload error:', err);
-          D.recording = null;
-          recIn.value = '';
-          if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Recording`;
-          toast('Recording upload failed: ' + err.message);
-          throw err;
-        } finally {
-          slUploadPromise = null;
-        }
-      })();
-    };
-  }
-  const recDel = m.querySelector('#sl-rec-del');
-  if(recDel) recDel.onclick = () => { D.recording = null; slUploadPromise = null; cSelfLead(m); };
-
-  m.querySelector('#sl-form').onsubmit = async e => {
-    e.preventDefault();
-    const phone = digits(D.phone);
-    if(phone.length < 10){ toast('Please enter a valid 10-digit phone number.'); return; }
-    if(!D.status){ toast('Select Interested or Not Interested.'); return; }
-
-    const btn = m.querySelector('#sl-submit');
-    if(btn){ btn.disabled = true; btn.textContent = slUploadPromise ? 'Uploading recording & submitting...' : 'Submitting...'; }
-
-    if(slUploadPromise) {
-      try { await slUploadPromise; } catch(err) {
-        if(btn){ btn.disabled = false; btn.innerHTML = `${ic('check',16)} Submit & Send to Admin`; }
-        return;
-      }
-    }
-
-    const callerName = CALLERS[S.role]?.name || S.role;
-    const labelText = D.status === 'INT' ? 'Interested' : 'Not Interested';
-    const callEntry = { t: Date.now(), by: S.role, status: D.status, remark: `Self-sourced (${labelText})`, fu: null };
-    if(D.recording) callEntry.recording = D.recording;
-
-    const payload = {
-      company: 'Self-Sourced Lead',
-      name: phoneFmt(phone),
-      first: 'Client',
-      phone,
-      city: 'Self-Sourced',
-      website: '',
-      caller: S.role,
-      status: D.status,
-      notes: `Self-sourced call by ${callerName} (${labelText})`,
-      recordingUrl: D.recording ? D.recording.url : '',
-      recordingName: D.recording ? D.recording.name : '',
-      followUp: null,
-      sentToAdmin: true,
-      source: 'Self-Sourced by ' + callerName,
-      history: [callEntry]
-    };
-
-    try {
-      const res = await fetch('/api/leads/bulk-insert', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leads: [payload] })
-      });
-      const data = await res.json();
-      if(!res.ok || !data.success) throw new Error(data.error || 'Submit failed');
-
-      S.selfLead = { phone:'', status:'INT', recording:null };
-      await pullStateFromServer(true);
-      toast('Saved & sent to Admin Dashboard!');
-      cSelfLead(m);
-    } catch(err) {
-      console.error('Self-lead submit error:', err);
-      if(btn){ btn.disabled = false; btn.innerHTML = `${ic('check',16)} Submit & Send to Admin`; }
-      toast('Error: ' + err.message);
-    }
-  };
-}
 
 /* ======================= SENIOR SALES EXEC: Team Audio Recordings ======================= */
 function cTeamRecordings(m){
