@@ -2729,15 +2729,24 @@ function getCallerTodayTotalBreakSec(callerKey){
 }
 
 
-function syncShiftStateFast(callerKey){
+let shiftSyncInFlight = false;
+async function syncShiftStateFast(callerKey){
+  shiftSyncInFlight = true;
   try {
     const sh = SHIFTS[callerKey];
-    fetch('/api/sync/shift', {
+    const res = await fetch('/api/sync/shift', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ caller: callerKey, shift: sh })
-    }).catch(()=>{});
-  } catch(e) {}
+    });
+    const data = await res.json();
+    if(!res.ok || !data.success) throw new Error(data.error || 'Shift sync failed');
+  } catch(e) {
+    console.error('Shift sync error:', e);
+    toast('Shift sync error: ' + e.message);
+  } finally {
+    shiftSyncInFlight = false;
+  }
 }
 
 function startCallerShift(callerKey){
@@ -2826,6 +2835,7 @@ function endCallerShift(callerKey){
   sh.lastBreakStart = null;
 
   saveShiftsToStorage();
+  syncShiftStateFast(callerKey);
   toast(`Shift ended! Total active work time logged: ${loggedActiveStr}. Recorded in Admin Console.`);
   render();
 }
@@ -3721,6 +3731,8 @@ function cDesk(m){
     cRecFile.onchange = async () => {
       const file = cRecFile.files[0];
       if(!file) return;
+      const lbl = m.querySelector('label[for="c-rec-file"]');
+      if(lbl) lbl.textContent = 'Uploading...';
       toast('Uploading call recording to Supabase...');
       try {
         const fd = new FormData();
@@ -3739,12 +3751,13 @@ function cDesk(m){
           storagePath: data.storagePath || '',
           uploadedAt: Date.now()
         };
-        toast('Recording uploaded to Supabase!');
+        toast(D.status ? 'Recording uploaded! Click Save Call Outcome.' : 'Recording uploaded! Now select a Call Outcome & click Save.');
         cDesk(m);
       } catch(err) {
         console.error('Recording upload error:', err);
         D.recording = null;
         cRecFile.value = '';
+        if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Audio`;
         toast('Recording upload failed: ' + err.message);
       }
     };
@@ -4352,9 +4365,22 @@ async function pushStateToServer() {
   return;
 }
 
-async function pullStateFromServer() {
+let lastStateSignature = '';
+
+function computeStateSignature(d) {
+  const leads = Array.isArray(d.leads) ? d.leads : [];
+  const recs = Array.isArray(d.recordings) ? d.recordings : [];
+  const skips = Array.isArray(d.skippedLeads) ? d.skippedLeads : [];
+  const leadSig = leads.map(l => `${l.id}:${l.caller||''}:${l.status}:${(l.history||[]).length}:${l.convertedAt||0}`).join('|');
+  const recSig = recs.map(r => r.id).join('|');
+  const shiftSig = JSON.stringify(d.shifts || {});
+  return `${leads.length}#${leadSig}#${recSig}#${shiftSig}#${skips.join(',')}`;
+}
+
+async function pullStateFromServer(forceRender = false) {
   try {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    if (shiftSyncInFlight) return;
     const res = await fetch('/api/sync/state');
     const d = await res.json();
     if (!res.ok || !d.success) {
@@ -4362,6 +4388,11 @@ async function pullStateFromServer() {
       return;
     }
 
+    const newSig = computeStateSignature(d);
+    const changed = newSig !== lastStateSignature;
+    if (!changed && !forceRender) return;
+
+    lastStateSignature = newSig;
     isSyncingFromServer = true;
     initialCloudLoaded = true;
 
@@ -4384,7 +4415,13 @@ async function pullStateFromServer() {
 
     isSyncingFromServer = false;
 
-    if (S.role) {
+    if (S.role && (changed || forceRender)) {
+      // Avoid interrupting caller while typing in remark or playing audio
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT');
+      const isPlayingAudio = Array.from(document.querySelectorAll('audio')).some(a => !a.paused);
+      if (!forceRender && (isTyping || isPlayingAudio)) return;
+
       if (S.role === 'admin') {
         renderTab();
       } else if (S.tab === 'desk') {
