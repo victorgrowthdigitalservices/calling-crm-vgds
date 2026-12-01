@@ -2470,8 +2470,8 @@ function aRecordings(m){
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ${filter.caller==='all'?'primary':''}" id="rf-all">All Team (${countTotal})</button>
-        ${Object.keys(CALLERS).map(c => {
-          const cnt = RECORDINGS.filter(r => r.caller === c).length;
+        ${Object.keys(CALLERS).filter(c => c !== 'C').map(c => {
+          const cnt = teamRecs.filter(r => r.caller === c).length;
           return `<button class="btn ${filter.caller===c?'primary':''}" data-rf="${c}">${av(c)} ${CALLERS[c].name} (${cnt})</button>`;
         }).join('')}
       </div>
@@ -4165,10 +4165,12 @@ function cTeamFollow(m){
 /* ======================= SENIOR SALES EXEC: Team Audio Recordings ======================= */
 function cTeamRecordings(m){
   if(!S.teamRecFilter) S.teamRecFilter = {caller:'all',status:'all',q:''};
+  if(S.teamRecFilter.caller === 'C') S.teamRecFilter.caller = 'all';
   const filter = S.teamRecFilter;
   const q = (filter.q || '').trim().toLowerCase();
 
-  let rows = RECORDINGS.filter(r => {
+  const teamRecs = RECORDINGS.filter(r => r.caller !== 'C');
+  let rows = teamRecs.filter(r => {
     if(filter.caller !== 'all' && r.caller !== filter.caller) return false;
     if(filter.status !== 'all' && r.status !== filter.status) return false;
     if(q){
@@ -4178,7 +4180,7 @@ function cTeamRecordings(m){
     return true;
   });
 
-  const countTotal = RECORDINGS.length;
+  const countTotal = teamRecs.length;
 
   m.innerHTML = `
   <div class="page-head">
@@ -4289,7 +4291,7 @@ function cTeamRecordings(m){
     const savedTab = localStorage.getItem('vgds_crm_active_tab');
     if(savedRole && (savedRole === 'admin' || CALLERS[savedRole])){
       S.role = savedRole;
-      S.tab = (savedTab && savedTab !== 'dispatch' && savedTab !== 'reports') ? savedTab : (savedRole === 'admin' ? 'live' : 'desk');
+      S.tab = (savedTab && savedTab !== 'dispatch' && savedTab !== 'reports') ? savedTab : (savedRole === 'admin' ? 'live' : 'shift');
       if(savedRole !== 'admin'){
         S.desk = { idx: firstQueueIdx(savedRole), status: null, remark: '', fu: '', conv: false, recording: null };
       }
