@@ -4253,34 +4253,40 @@ function cSelfLead(m){
     cSelfLead(m);
   });
 
+  let slUploadPromise = null;
   const recIn = m.querySelector('#sl-rec-file');
   if(recIn){
-    recIn.onchange = async () => {
+    recIn.onchange = () => {
       const file = recIn.files[0];
       if(!file) return;
       const lbl = m.querySelector('#sl-rec-lbl');
       if(lbl) lbl.textContent = 'Uploading...';
       toast('Uploading call recording...');
-      try {
-        const fd = new FormData();
-        fd.append('recording', file);
-        const res = await fetch('/api/recordings/upload', { method: 'POST', body: fd });
-        const data = await res.json();
-        if(!res.ok || !data.success || !data.url) throw new Error(data.error || 'Upload failed');
-        D.recording = { name: file.name, size: file.size, type: file.type, url: data.url, serverUrl: data.url, storagePath: data.storagePath || '' };
-        toast('Recording uploaded! Click Submit.');
-        cSelfLead(m);
-      } catch(err) {
-        console.error('Self-lead recording upload error:', err);
-        D.recording = null;
-        recIn.value = '';
-        if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Recording`;
-        toast('Recording upload failed: ' + err.message);
-      }
+      slUploadPromise = (async () => {
+        try {
+          const fd = new FormData();
+          fd.append('recording', file);
+          const res = await fetch('/api/recordings/upload', { method: 'POST', body: fd });
+          const data = await res.json();
+          if(!res.ok || !data.success || !data.url) throw new Error(data.error || 'Upload failed');
+          D.recording = { name: file.name, size: file.size, type: file.type, url: data.url, serverUrl: data.url, storagePath: data.storagePath || '' };
+          toast('Recording uploaded! Click Submit.');
+          if(document.getElementById('sl-form')) cSelfLead(m);
+        } catch(err) {
+          console.error('Self-lead recording upload error:', err);
+          D.recording = null;
+          recIn.value = '';
+          if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Recording`;
+          toast('Recording upload failed: ' + err.message);
+          throw err;
+        } finally {
+          slUploadPromise = null;
+        }
+      })();
     };
   }
   const recDel = m.querySelector('#sl-rec-del');
-  if(recDel) recDel.onclick = () => { D.recording = null; cSelfLead(m); };
+  if(recDel) recDel.onclick = () => { D.recording = null; slUploadPromise = null; cSelfLead(m); };
 
   m.querySelector('#sl-form').onsubmit = async e => {
     e.preventDefault();
@@ -4289,7 +4295,14 @@ function cSelfLead(m){
     if(!D.status){ toast('Select Interested or Not Interested.'); return; }
 
     const btn = m.querySelector('#sl-submit');
-    if(btn){ btn.disabled = true; btn.textContent = 'Submitting...'; }
+    if(btn){ btn.disabled = true; btn.textContent = slUploadPromise ? 'Uploading recording & submitting...' : 'Submitting...'; }
+
+    if(slUploadPromise) {
+      try { await slUploadPromise; } catch(err) {
+        if(btn){ btn.disabled = false; btn.innerHTML = `${ic('check',16)} Submit & Send to Admin`; }
+        return;
+      }
+    }
 
     const callerName = CALLERS[S.role]?.name || S.role;
     const labelText = D.status === 'INT' ? 'Interested' : 'Not Interested';
