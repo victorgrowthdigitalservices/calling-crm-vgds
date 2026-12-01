@@ -436,31 +436,48 @@ app.post('/api/leads/bulk-insert', async (req, res) => {
     const insRes = await supabase.from('leads').insert(rows).select('*');
     const inserted = sbCheck('bulk insert leads', insRes).map(mapLeadFromDB);
 
-    // If any manual entry already had a call recording, save it to recordings too
+    // If any manual or self-sourced entry already had a call status/recording, save call_logs & recordings too
     for (let i = 0; i < inserted.length; i++) {
       const orig = newLeads[i];
       const saved = inserted[i];
-      if (orig.history && orig.history[0] && orig.history[0].recording) {
-        const rec = orig.history[0].recording;
-        const recUrl = rec.serverUrl || rec.url || '';
-        if (recUrl) {
-          await supabase.from('recordings').insert({
-            id: `rec-${Date.now()}-${saved.id}`,
-            caller: saved.caller || 'A',
-            lead_id: saved.id,
-            company: saved.company,
-            name: saved.name,
-            phone: saved.phone,
-            city: saved.city,
-            status: saved.status,
-            remark: saved.notes || '',
-            file_name: rec.name || 'call-recording.mp3',
-            storage_path: rec.storagePath || '',
-            file_size: Number(rec.size || 0),
-            recording_url: recUrl,
-            created_at_ms: Date.now()
-          });
-        }
+      const hasCall = saved.status && saved.status !== 'NC';
+      const rec = orig.history && orig.history[0] && orig.history[0].recording ? orig.history[0].recording : null;
+      const recUrl = (rec && (rec.serverUrl || rec.url)) || saved.recordingUrl || '';
+      const recName = (rec && rec.name) || saved.recordingName || '';
+
+      if (hasCall) {
+        const logRes = await supabase.from('call_logs').insert({
+          lead_id: saved.id,
+          caller_desk: saved.caller || 'A',
+          status: saved.status,
+          notes: saved.notes || '',
+          recording_url: recUrl,
+          recording_name: recName,
+          recording_size: rec ? Number(rec.size || 0) : 0,
+          follow_up: saved.followUp ? Number(saved.followUp) : null,
+          sent_to_admin: true
+        });
+        sbCheck('insert call_logs (bulk-insert)', logRes);
+      }
+
+      if (recUrl) {
+        const recIns = await supabase.from('recordings').insert({
+          id: `rec-${Date.now()}-${saved.id}`,
+          caller: saved.caller || 'A',
+          lead_id: saved.id,
+          company: saved.company,
+          name: saved.name,
+          phone: saved.phone,
+          city: saved.city,
+          status: saved.status,
+          remark: saved.notes || '',
+          file_name: recName || 'call-recording.mp3',
+          storage_path: (rec && rec.storagePath) || '',
+          file_size: rec ? Number(rec.size || 0) : 0,
+          recording_url: recUrl,
+          created_at_ms: Date.now()
+        });
+        sbCheck('insert recordings (bulk-insert)', recIns);
       }
     }
 

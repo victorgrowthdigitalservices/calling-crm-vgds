@@ -1735,6 +1735,8 @@ const CALLER_TABS=[
   ['desk','Calling Desk','phone'],
   ['interested','Interested Clients','target'],
   ['follow','Follow-ups','bell'],
+  ['self_lead','Self-Sourced Lead','upload'],
+  ['self_lead','Self-Sourced Lead','upload'],
   ['mine','My Leads','list'],
   ['shift','Shift & Work Timer','clock']
 ];
@@ -1799,7 +1801,7 @@ function renderTab(){
   if(S.role === 'admin' && (S.tab === 'dispatch' || S.tab === 'reports' || !S.tab)){
     S.tab = 'live';
   }
-  const f={live:aLive,timers:aTimers,leads:aLeads,recordings:aRecordings,history:aHistory,shift:cShift,desk:cDesk,interested:cInterested,mine:cMine,follow:cFollow,perf:cPerf,team_follow:cTeamFollow,team_recordings:cTeamRecordings}[S.tab];
+  const f={live:aLive,timers:aTimers,leads:aLeads,recordings:aRecordings,history:aHistory,shift:cShift,desk:cDesk,interested:cInterested,mine:cMine,follow:cFollow,perf:cPerf,team_follow:cTeamFollow,team_recordings:cTeamRecordings,self_lead:cSelfLead}[S.tab];
   if(f) f(m);
   else if(S.role === 'admin') { S.tab = 'live'; aLive(m); }
   else { S.tab = 'desk'; cDesk(m); }
@@ -4160,6 +4162,230 @@ function cTeamFollow(m){
   m.querySelectorAll('[data-open]').forEach(b => {
     b.onclick = () => openInDesk(+b.dataset.open);
   });
+}
+
+
+/* ======================= CALLER: Self-Sourced Lead & Recording Submission ======================= */
+function cSelfLead(m){
+  if(!S.selfLead) S.selfLead = { company:'', name:'', phone:'', city:'', website:'', status:'INT', remark:'', fu:'', recording:null };
+  const D = S.selfLead;
+  const mySelfLeads = LEADS.filter(l => l.caller === S.role && (l.source || '').startsWith('Self-Sourced')).sort((a,b) => b.id - a.id);
+
+  m.innerHTML = `
+  <div class="page-head">
+    <div>
+      <h1>Self-Sourced Lead & Call Submission</h1>
+      <p>Khud dhoondhe huye client ka number, call status aur call recording yahan add karke seedha Admin Dashboard par bhejein.</p>
+    </div>
+    <span class="faint num" style="font-size:13px">${mySelfLeads.length} Self-Sourced Submitted</span>
+  </div>
+
+  <section class="panel" style="max-width:780px">
+    <form id="sl-form" style="display:grid;gap:14px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+        <div class="field">
+          <label for="sl-phone" style="font-size:12.5px;font-weight:600">Phone Number *</label>
+          <input class="input" id="sl-phone" type="tel" placeholder="10-digit mobile number" value="${esc(D.phone)}" required>
+        </div>
+        <div class="field">
+          <label for="sl-company" style="font-size:12.5px;font-weight:600">Company / Studio Name</label>
+          <input class="input" id="sl-company" placeholder="e.g. Aura Design Studio" value="${esc(D.company)}">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+        <div class="field">
+          <label for="sl-name" style="font-size:12.5px;font-weight:600">Contact Person Name</label>
+          <input class="input" id="sl-name" placeholder="Founder / Client Name" value="${esc(D.name)}">
+        </div>
+        <div class="field">
+          <label for="sl-city" style="font-size:12.5px;font-weight:600">City / Location</label>
+          <input class="input" id="sl-city" placeholder="e.g. Mumbai / Delhi NCR" value="${esc(D.city)}">
+        </div>
+        <div class="field">
+          <label for="sl-website" style="font-size:12.5px;font-weight:600">Website / Instagram (Optional)</label>
+          <input class="input" id="sl-website" placeholder="https://..." value="${esc(D.website)}">
+        </div>
+      </div>
+
+      <div class="field">
+        <label style="font-size:12.5px;font-weight:600">Call Outcome Status *</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+          ${['INT','FU','CB','NI','NR','NRCH','DNC'].map(k => `
+            <button type="button" class="btn sm ${D.status===k?'primary':''}" data-slst="${k}">${ST[k].label}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      ${(D.status === 'CB' || D.status === 'FU') ? `
+      <div class="field">
+        <label for="sl-fu-dt" style="font-size:12.5px;font-weight:600">Callback / Follow-up Date & Time</label>
+        <input class="input" id="sl-fu-dt" type="datetime-local" value="${esc(D.fu)}" style="max-width:280px">
+      </div>` : ''}
+
+      <div class="recording-box" style="background:#F8FAFD;border:1.5px dashed #CBDCF0;border-radius:var(--r);padding:14px;display:grid;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <span style="font-weight:600;font-size:13px;color:var(--ink);display:inline-flex;align-items:center;gap:6px">
+            ${ic('mic',16)} Call Recording Audio
+          </span>
+          <label for="sl-rec-file" class="btn sm" id="sl-rec-lbl" style="cursor:pointer;background:#fff;border-color:var(--line)">
+            ${ic('upload',14)} ${D.recording ? 'Change Audio' : 'Upload Audio'}
+          </label>
+          <input type="file" id="sl-rec-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.weba" hidden>
+        </div>
+        ${D.recording ? `
+        <div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;flex-wrap:wrap">
+          ${ic('audio',16)}
+          <div style="flex:1;min-width:140px;overflow:hidden">
+            <div style="font-weight:600;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(D.recording.name)}</div>
+            <div class="faint" style="font-size:11px">${D.recording.size ? Math.round(D.recording.size/1024)+' KB' : 'Uploaded'}</div>
+          </div>
+          <audio controls src="${D.recording.url}" style="height:32px;max-width:240px"></audio>
+          <button type="button" class="btn sm" id="sl-rec-del" style="color:var(--warn);border-color:#F8D7DA;padding:4px 10px">Remove</button>
+        </div>` : `
+        <div class="faint" style="font-size:12px;color:var(--ink-2)">
+          Upload call recording here. Submit karte hi yeh recording aur lead seedha Admin Dashboard mein chali jayegi.
+        </div>`}
+      </div>
+
+      <div class="field">
+        <label for="sl-remark" style="font-size:12.5px;font-weight:600">Call Notes & Remarks</label>
+        <textarea class="input" id="sl-remark" placeholder="Client se kya baat hui, budget, requirement...">${esc(D.remark)}</textarea>
+      </div>
+
+      <button type="submit" class="btn primary" id="sl-submit" style="justify-content:center;padding:12px;font-size:14px;font-weight:700">
+        ${ic('check',16)} Submit Self-Sourced Lead & Send to Admin
+      </button>
+    </form>
+  </section>
+
+  ${mySelfLeads.length ? `
+  <section class="panel" style="margin-top:18px">
+    <div class="panel-h"><h3>Your Submitted Self-Sourced Leads</h3><span class="faint num">${mySelfLeads.length}</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Company / Client</th><th>Phone</th><th>Status</th><th>Recording</th><th>Notes</th></tr></thead>
+        <tbody>
+          ${mySelfLeads.slice(0, 25).map(l => `
+            <tr>
+              <td><b>${esc(l.company)}</b><div class="faint" style="font-size:12px">${esc(l.name)} · ${esc(l.city||'—')}</div></td>
+              <td class="num">${phoneFmt(l.phone)}</td>
+              <td>${pill(l.status)}</td>
+              <td>${l.recordingUrl ? `<audio controls src="${esc(l.recordingUrl)}" style="height:28px;max-width:190px"></audio>` : '<span class="faint">—</span>'}</td>
+              <td style="max-width:240px;font-size:12.5px">${esc(l.notes || '—')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  </section>` : ''}
+  `;
+
+  m.querySelector('#sl-phone').oninput = e => D.phone = e.target.value;
+  m.querySelector('#sl-company').oninput = e => D.company = e.target.value;
+  m.querySelector('#sl-name').oninput = e => D.name = e.target.value;
+  m.querySelector('#sl-city').oninput = e => D.city = e.target.value;
+  m.querySelector('#sl-website').oninput = e => D.website = e.target.value;
+  m.querySelector('#sl-remark').oninput = e => D.remark = e.target.value;
+  const slFu = m.querySelector('#sl-fu-dt');
+  if(slFu) slFu.onchange = e => D.fu = e.target.value;
+
+  m.querySelectorAll('[data-slst]').forEach(b => b.onclick = () => {
+    D.status = b.dataset.slst;
+    if((D.status === 'CB' || D.status === 'FU') && !D.fu){
+      D.fu = toLocalInput(atHour(dayStart(Date.now()) + DAY, 11, 0));
+    }
+    cSelfLead(m);
+  });
+
+  const recIn = m.querySelector('#sl-rec-file');
+  if(recIn){
+    recIn.onchange = async () => {
+      const file = recIn.files[0];
+      if(!file) return;
+      const lbl = m.querySelector('#sl-rec-lbl');
+      if(lbl) lbl.textContent = 'Uploading...';
+      toast('Uploading call recording to Supabase...');
+      try {
+        const fd = new FormData();
+        fd.append('recording', file);
+        const res = await fetch('/api/recordings/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if(!res.ok || !data.success || !data.url) throw new Error(data.error || 'Upload failed');
+        D.recording = { name: file.name, size: file.size, type: file.type, url: data.url, serverUrl: data.url, storagePath: data.storagePath || '' };
+        toast('Recording uploaded! Click Submit to send to Admin.');
+        cSelfLead(m);
+      } catch(err) {
+        console.error('Self-lead recording upload error:', err);
+        D.recording = null;
+        recIn.value = '';
+        if(lbl) lbl.innerHTML = `${ic('upload',14)} Upload Audio`;
+        toast('Recording upload failed: ' + err.message);
+      }
+    };
+  }
+  const recDel = m.querySelector('#sl-rec-del');
+  if(recDel) recDel.onclick = () => { D.recording = null; cSelfLead(m); };
+
+  m.querySelector('#sl-form').onsubmit = async e => {
+    e.preventDefault();
+    const phone = digits(D.phone);
+    if(phone.length < 10){ toast('Please enter a valid 10-digit phone number.'); return; }
+    if(!D.status){ toast('Select call outcome status.'); return; }
+
+    const btn = m.querySelector('#sl-submit');
+    if(btn){ btn.disabled = true; btn.textContent = 'Saving to Supabase & Sending to Admin...'; }
+
+    let fuTime = null;
+    if(D.status === 'CB' || D.status === 'FU'){
+      fuTime = D.fu ? new Date(D.fu).getTime() : atHour(dayStart(Date.now()) + DAY, 11, 0);
+    }
+
+    const company = (D.company || '').trim() || 'Self-Sourced Client';
+    const name = (D.name || '').trim() || 'Client';
+    const remark = (D.remark || '').trim() || `Self-sourced call logged (${ST[D.status]?.label || D.status})`;
+    const callerName = CALLERS[S.role]?.name || S.role;
+
+    const callEntry = { t: Date.now(), by: S.role, status: D.status, remark, fu: fuTime };
+    if(D.recording) callEntry.recording = D.recording;
+
+    const payload = {
+      company,
+      name,
+      first: name.split(' ')[0],
+      phone,
+      city: (D.city || '').trim() || 'India',
+      website: (D.website || '').trim(),
+      caller: S.role,
+      status: D.status,
+      notes: remark,
+      recordingUrl: D.recording ? D.recording.url : '',
+      recordingName: D.recording ? D.recording.name : '',
+      followUp: fuTime,
+      sentToAdmin: true,
+      source: 'Self-Sourced by ' + callerName,
+      history: [callEntry]
+    };
+
+    try {
+      const res = await fetch('/api/leads/bulk-insert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leads: [payload] })
+      });
+      const data = await res.json();
+      if(!res.ok || !data.success) throw new Error(data.error || 'Submit failed');
+
+      S.selfLead = { company:'', name:'', phone:'', city:'', website:'', status:'INT', remark:'', fu:'', recording:null };
+      await pullStateFromServer(true);
+      toast('Saved to Supabase & sent to Admin Dashboard!');
+      cSelfLead(m);
+    } catch(err) {
+      console.error('Self-lead submit error:', err);
+      if(btn){ btn.disabled = false; btn.innerHTML = `${ic('check',16)} Submit Self-Sourced Lead & Send to Admin`; }
+      toast('Error saving to Supabase: ' + err.message);
+    }
+  };
 }
 
 /* ======================= SENIOR SALES EXEC: Team Audio Recordings ======================= */
