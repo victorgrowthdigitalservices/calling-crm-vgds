@@ -1795,7 +1795,11 @@ function render(){
 function tickClock(){const c=document.getElementById('clock');if(c)c.textContent=new Date().toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}
 setInterval(tickClock,20e3);
 function renderTab(){
-  const m=document.getElementById('main');
+  const m=document.getElementById('main');if(!m)return;
+  if(!initialCloudLoaded){
+    m.innerHTML=`<div class="panel" style="padding:48px 24px;text-align:center;max-width:480px;margin:32px auto"><div style="font-size:15px;font-weight:700;color:var(--ink)">Syncing live data from Supabase...</div><div class="faint" style="font-size:13px;margin-top:6px">Please wait a moment.</div></div>`;
+    return;
+  }
   if(S.role === 'admin' && (S.tab === 'dispatch' || S.tab === 'reports' || !S.tab)){
     S.tab = 'live';
   }
@@ -2529,7 +2533,8 @@ function aRecordings(m){
               <div class="faint" style="font-size:11px">${r.size ? Math.round(r.size/1024) + ' KB' : 'Audio File'}</div>
             </div>
           </div>
-          <audio controls src="${r.url}" style="flex:1;min-width:260px;height:36px"></audio>
+          <audio controls src="${r.url}" style="flex:1;min-width:240px;height:36px"></audio>
+          <a href="${r.url}" download="${esc(r.file || 'recording.mp3')}" target="_blank" rel="noopener" class="btn sm" style="background:#fff;border-color:var(--line);text-decoration:none">Download</a>
         </div>
       </div>`).join('')}
     </div>`}
