@@ -2465,7 +2465,7 @@ function aRecordings(m){
   <div class="page-head">
     <div>
       <h1>Team Call Recordings</h1>
-      <p>Listen to authentic voice call recordings uploaded by Jumana Malekul and Sameena Rubab directly inside your browser.</p>
+      <p>Listen to authentic voice call recordings uploaded by Jumana Malekul, Sameena Rubab, and Satish directly inside your browser.</p>
     </div>
     <span class="faint num" style="font-size:13px">${countTotal} Total Recordings Uploaded</span>
   </div>
@@ -2474,8 +2474,8 @@ function aRecordings(m){
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ${filter.caller==='all'?'primary':''}" id="rf-all">All Team (${countTotal})</button>
-        ${Object.keys(CALLERS).filter(c => c !== 'C').map(c => {
-          const cnt = teamRecs.filter(r => r.caller === c).length;
+        ${Object.keys(CALLERS).map(c => {
+          const cnt = RECORDINGS.filter(r => r.caller === c).length;
           return `<button class="btn ${filter.caller===c?'primary':''}" data-rf="${c}">${av(c)} ${CALLERS[c].name} (${cnt})</button>`;
         }).join('')}
       </div>
@@ -4271,7 +4271,8 @@ function cTeamRecordings(m){
               <div class="faint" style="font-size:11px">${r.size ? Math.round(r.size/1024) + ' KB' : 'Audio File'}</div>
             </div>
           </div>
-          <audio controls src="${r.url}" style="flex:1;min-width:260px;height:36px"></audio>
+          <audio controls src="${r.url}" style="flex:1;min-width:240px;height:36px"></audio>
+          <a href="${r.url}" download="${esc(r.file || 'recording.mp3')}" target="_blank" rel="noopener" class="btn sm" style="background:#fff;border-color:var(--line);text-decoration:none">Download</a>
         </div>
       </div>`).join('')}
     </div>`}
